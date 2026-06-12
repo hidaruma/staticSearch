@@ -464,6 +464,18 @@
             </xsl:choose>
         </xsl:result-document>
     </xsl:template>
+
+    <xsl:function name="hcmc:makeNamespaceAgnosticMatch" as="xs:string">
+        <xsl:param name="pattern" as="xs:string"/>
+        <xsl:variable name="axisNormalized"
+            select="replace($pattern, '(::)([A-Za-z_][A-Za-z0-9._-]*)(\s*(\[|/|\||$))', '$1*:$2$3')"/>
+        <xsl:variable name="pathNormalized"
+            select="replace($axisNormalized, '(/)([A-Za-z_][A-Za-z0-9._-]*)(\s*(\[|/|\||$))', '$1*:$2$3')"/>
+        <xsl:variable name="startNormalized"
+            select="replace($pathNormalized, '^([A-Za-z_][A-Za-z0-9._-]*)(\s*(\[|/|\||$))', '*:$1$2')"/>
+        <xsl:sequence
+            select="replace($startNormalized, '(\|\s*)([A-Za-z_][A-Za-z0-9._-]*)(\s*(\[|/|\||$))', '$1*:$2$3')"/>
+    </xsl:function>
     
     <xd:doc>
         <xd:desc>The processRules template creates all of the template rules for decorating 
@@ -472,7 +484,7 @@
     </xd:doc>
     <xsl:template name="processRules">
         <xsl:for-each select="$rules">
-            <xso:template match="{@match}" priority="{$PRIORITY_THIRD}" mode="decorate">
+            <xso:template match="{hcmc:makeNamespaceAgnosticMatch(@match)}" priority="{$PRIORITY_THIRD}" mode="decorate">
                 <xso:param name="data" tunnel="yes" as="map(*)"/>                        
                 <xso:call-template name="hcmc:updateData">
                     <xso:with-param name="caller" select="'config#decorate'"/>
@@ -506,7 +518,7 @@
         </xso:variable>
         
         <xsl:for-each select="$contexts">
-            <xso:template match="{@match}" priority="{$PRIORITY_THIRD}" mode="decorate">
+            <xso:template match="{hcmc:makeNamespaceAgnosticMatch(@match)}" priority="{$PRIORITY_THIRD}" mode="decorate">
                 <xso:call-template name="hcmc:updateData">
                     <xso:with-param name="caller" select="'config#decorate'"/>
                     <xso:with-param name="key" select="$KEY_CONTEXTS"/>
@@ -520,7 +532,7 @@
                 <xsl:variable name="contextId" 
                     select="$contextMap(normalize-space($thisLabel))"
                     as="xs:string"/>
-                <xso:template match="{@match}" priority="{$PRIORITY_THIRD}" mode="decorate">
+                <xso:template match="{hcmc:makeNamespaceAgnosticMatch(@match)}" priority="{$PRIORITY_THIRD}" mode="decorate">
                     <xso:call-template name="hcmc:updateData">
                         <xso:with-param name="caller" select="'config#decorate'"/>
                         <xso:with-param name="key" select="$KEY_CONTEXT_IDS"/>
@@ -532,7 +544,7 @@
         </xsl:for-each>
         
         <xsl:for-each select="$excludeRules">
-            <xso:template match="{@match}"  priority="{$PRIORITY_THIRD}" mode="decorate">
+            <xso:template match="{hcmc:makeNamespaceAgnosticMatch(@match)}"  priority="{$PRIORITY_THIRD}" mode="decorate">
                 <xso:call-template name="hcmc:updateData">
                     <xso:with-param name="caller" select="'config#decorate'"/>
                     <xso:with-param name="key" select="$KEY_EXCLUDES"/>

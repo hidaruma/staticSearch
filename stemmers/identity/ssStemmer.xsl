@@ -30,7 +30,7 @@
   </xd:doc>
   <xsl:function name="ss:stem" as="xs:string" new-each-time="no">
     <xsl:param name="token" as="xs:string"/>
-    <xsl:sequence select="normalize-unicode($token, 'NFC')"/>
+    <xsl:sequence select="normalize-unicode($token, 'NFKC')"/>
   </xsl:function>
   
   

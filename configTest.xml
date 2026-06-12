@@ -2,12 +2,12 @@
 <!--Configuration file file:/Users/takeda/projects/staticSearch/configTest.xml converted to version 2 2025-02-08.-->
 <config xmlns="http://hcmc.uvic.ca/ns/staticSearch" version="2">
     <params>
-        <searchPage file="test/search.html"/>
+        <searchPage file="src/index.html"/>
         <index recurse="true"/>
         <stopwords file="test/test_stopwords.txt"/>
         <dictionary file="dicts/words_en.txt"/>
         <scoringAlgorithm name="raw"/>
-        <stemmer dir="stemmers/en/"/>
+        <stemmer dir="stemmers/identity"/>
         <tokenizer method="icu" locale="ja" minWordLength="1"/>
         <createContexts create="true"
             phrasalSearch="true"

@@ -249,6 +249,74 @@ tests.push({
   }
 });
 
+// Japanese polite-form tokenization should keep the inflected form together.
+tests.push({
+  setup: function () {
+    Sch.queryBox.value = '話します';
+  },
+  check: function (num) {
+    console.log('Search hook ' + num);
+    console.log('Testing Japanese ICU segmentation for "話します".');
+    let segments = Sch.getWordLikeSegments('話します');
+    if ((segments.length !== 1) || (segments[0] !== '話します')){
+      reportResults('Expected "話します" to remain a single token, but got: ' + segments.join(' | '), false);
+      return;
+    }
+    checkResults({
+      docsFound: 0,
+      contextsFound: 0,
+      scoreTotal: 0
+    });
+  }
+});
+
+// Hiragana-only polite forms should also remain single tokens.
+tests.push({
+  setup: function () {
+    Sch.queryBox.value = 'あります';
+  },
+  check: function (num) {
+    console.log('Search hook ' + num);
+    console.log('Testing Japanese ICU segmentation for hiragana polite form "あります".');
+    let segments = Sch.getWordLikeSegments('あります');
+    if ((segments.length !== 1) || (segments[0] !== 'あります')){
+      reportResults('Expected "あります" to remain a single token, but got: ' + segments.join(' | '), false);
+      return;
+    }
+    checkResults({
+      docsFound: 0,
+      contextsFound: 0,
+      scoreTotal: 0
+    });
+  }
+});
+
+// Unicode normalization should fold width variants before tokenization.
+tests.push({
+  setup: function () {
+    Sch.queryBox.value = 'ＡＢＣ１２３';
+  },
+  check: function (num) {
+    console.log('Search hook ' + num);
+    console.log('Testing Unicode normalization for width variants.');
+    let normalized = Sch.normalizeSearchText('ＡＢＣ１２３ ﾌﾛｰﾄ');
+    let segments = Sch.getWordLikeSegments('ﾌﾛｰﾄ');
+    if (normalized !== 'ABC123 フロート'){
+      reportResults('Expected width normalization to produce "ABC123 フロート", but got: ' + normalized, false);
+      return;
+    }
+    if ((segments.length !== 1) || (segments[0] !== 'フロート')){
+      reportResults('Expected "ﾌﾛｰﾄ" to normalize to one segment "フロート", but got: ' + segments.join(' | '), false);
+      return;
+    }
+    checkResults({
+      docsFound: 0,
+      contextsFound: 0,
+      scoreTotal: 0
+    });
+  }
+});
+
 //Phrasal search with boundary contexts and date filter.
 tests.push({
   setup: function () {

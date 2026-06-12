@@ -317,8 +317,8 @@
                     <!--The document that we want to process will always be the ancestor html of
                         any item of the current-group() -->
                     <xsl:variable name="thisDoc"
-                        select="current-group()[1]/ancestor::html"
-                        as="element(html)"/>
+                        select="current-group()[1]/ancestor::*:html"
+                        as="element()"/>
                     
                     <!--Get the raw score of all the spans by getting the weight for 
                         each span and then adding them all together -->
@@ -394,8 +394,8 @@
         <!--The document that we want to process will always be the ancestor html of
                         any item of the current-group() -->
         <xsl:variable name="thisDoc"
-            select="current-group()[1]/ancestor::html"
-            as="element(html)"/>
+            select="current-group()[1]/ancestor::*:html"
+            as="element()"/>
         
         <!--If phrasal search is turned on, then we must process all of the contexts
                 in order to perform phrasal search properly; otherwise, only create the number
@@ -898,8 +898,8 @@
             as="xs:string"/>
         
       <xsl:variable name="ssMetas" 
-        select="$tokenizedDocs//meta[matches(@class,$filterRex)][not(ancestor-or-self::*[@ss-excld])]"
-        as="element(meta)*"/>
+        select="$tokenizedDocs//*:meta[matches(@class,$filterRex)][not(ancestor-or-self::*[@ss-excld])]"
+        as="element()*"/>
       
         
         <xsl:for-each-group select="$ssMetas" group-by="tokenize(@class,'\s+')[matches(.,$filterRex)]">
@@ -1031,7 +1031,7 @@
                     <xsl:value-of select="if (exists($declaredSortKey)) then $declaredSortKey else $thisName"/>
                 </string>
                 <array key="docs">
-                    <xsl:for-each-group select="$currMetas" group-by="string(ancestor::html/@ss-uri)">
+                    <xsl:for-each-group select="$currMetas" group-by="string(ancestor::*:html/@ss-uri)">
                         <string><xsl:value-of select="current-grouping-key()"/></string>
                     </xsl:for-each-group>
                 </array>
@@ -1086,7 +1086,7 @@
             <map key="{$filterId}" xmlns="http://www.w3.org/2005/xpath-functions">
                 <string key="value"><xsl:value-of select="$thisValue"/></string>
                 <array key="docs">
-                    <xsl:for-each-group select="$currMetas" group-by="string(ancestor::html/@ss-uri)">
+                    <xsl:for-each-group select="$currMetas" group-by="string(ancestor::*:html/@ss-uri)">
                         <string><xsl:value-of select="current-grouping-key()"/></string>
                     </xsl:for-each-group>
                 </array>
@@ -1110,7 +1110,7 @@
         <xsl:param name="metas" as="element(meta)+"/>
         <xsl:param name="filterIdPrefix" as="xs:string"/>
         <map key="docs" xmlns="http://www.w3.org/2005/xpath-functions">
-            <xsl:for-each-group select="$metas" group-by="string(ancestor::html/@ss-uri)">
+            <xsl:for-each-group select="$metas" group-by="string(ancestor::*:html/@ss-uri)">
                 <xsl:variable name="docUri" select="current-grouping-key()" as="xs:string"/>
                 <xsl:variable name="metasForDoc" select="current-group()" as="element(meta)+"/>
                 <array key="{$docUri}">
@@ -1143,7 +1143,7 @@
         <xsl:param name="metas" as="element(meta)+"/>
         <xsl:param name="filterIdPrefix" as="xs:string"/>
         <map key="docs" xmlns="http://www.w3.org/2005/xpath-functions">
-            <xsl:for-each-group select="$metas" group-by="string(ancestor::html/@ss-uri)">
+            <xsl:for-each-group select="$metas" group-by="string(ancestor::*:html/@ss-uri)">
                 <xsl:variable name="docUri" select="current-grouping-key()" as="xs:string"/>
                 <xsl:variable name="metasForDoc" select="current-group()" as="element(meta)+"/>
                 <array key="{$docUri}">
@@ -1195,7 +1195,7 @@
         <xsl:result-document href="{$outDir}/ssTitles{$versionString}.json" method="text">
             <xsl:variable name="map" as="element(j:map)">
                 <map xmlns="http://www.w3.org/2005/xpath-functions">
-                    <xsl:for-each select="$tokenizedDocs//html">
+                    <xsl:for-each select="$tokenizedDocs//*:html">
                         <array key="{@ss-uri}">
                             <string><xsl:value-of select="hcmc:getDocTitle(.)"/></string>
                              <!--Add a thumbnail graphic if one is specified. This generates
@@ -1363,11 +1363,11 @@
             or the document's @id if all else fails.</xd:result>
     </xd:doc>
     <xsl:function name="hcmc:getDocTitle" as="xs:string">
-        <xsl:param name="doc" as="element(html)"/>
-        <xsl:variable name="defaultTitle" select="normalize-space($doc//head/title[1])" as="xs:string?"/>
+        <xsl:param name="doc" as="element()"/>
+        <xsl:variable name="defaultTitle" select="normalize-space($doc//*:head/*:title[1])" as="xs:string?"/>
         <xsl:variable name="docTitle" 
-            select="$doc/head/meta[@name='docTitle'][contains-token(@class,'staticSearch_docTitle')][not(@ss-excld)]"
-            as="element(meta)*"/>
+            select="$doc/*:head/*:meta[@name='docTitle'][contains-token(@class,'staticSearch_docTitle')][not(@ss-excld)]"
+            as="element()*"/>
         <xsl:choose>
             <xsl:when test="exists($docTitle)">
                 <xsl:if test="count($docTitle) gt 1">
@@ -1403,12 +1403,12 @@
         position in the array.</xd:result>
     </xd:doc>
     <xsl:function name="hcmc:getDocThumbnail" as="element(j:string)?">
-        <xsl:param name="doc" as="element(html)"/>
-        <xsl:variable name="docImage" select="$doc/head/meta[@name='docImage'][contains-token(@class,'staticSearch_docImage')][not(@ss-excld)]" 
-            as="element(meta)*"/>
+        <xsl:param name="doc" as="element()"/>
+        <xsl:variable name="docImage" select="$doc/*:head/*:meta[@name='docImage'][contains-token(@class,'staticSearch_docImage')][not(@ss-excld)]" 
+            as="element()*"/>
         <xsl:variable name="docSortKey" 
-            select="$doc/head/meta[@name='docSortKey'][contains-token(@class,'staticSearch_docSortKey')][not(@ss-excld)]" 
-            as="element(meta)*"/>
+            select="$doc/*:head/*:meta[@name='docSortKey'][contains-token(@class,'staticSearch_docSortKey')][not(@ss-excld)]" 
+            as="element()*"/>
         <xsl:choose>
             <xsl:when test="exists($docImage)">
                 <xsl:if test="count($docImage) gt 1">
@@ -1431,10 +1431,10 @@
         <xd:result>A j:string element, if there is a configured sort key, or the empty sequence.</xd:result>
     </xd:doc>
     <xsl:function name="hcmc:getDocSortKey" as="element(j:string)?">
-        <xsl:param name="doc" as="element(html)"/>
+        <xsl:param name="doc" as="element()"/>
         <xsl:variable name="docSortKey" 
-            select="$doc/head/meta[@name='docSortKey'][contains-token(@class,'staticSearch_docSortKey')][not(@ss-excld)]" 
-            as="element(meta)*"/>
+            select="$doc/*:head/*:meta[@name='docSortKey'][contains-token(@class,'staticSearch_docSortKey')][not(@ss-excld)]" 
+            as="element()*"/>
         <xsl:if test="exists($docSortKey)">
             <xsl:if test="count($docSortKey) gt 1">
                 <xsl:message>WARNING: Multiple docSortKeys declared in <xsl:value-of select="$doc/@ss-uri"/>. Using '<xsl:value-of select="$docSortKey[1]/@content"/>'.</xsl:message>

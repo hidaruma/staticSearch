@@ -68,9 +68,14 @@ public final class TokenizeCommand {
 
     private static boolean matchesAnyPattern(Path inputDir, Path path, List<String> patterns) {
         final String relativePath = inputDir.relativize(path).toString().replace('\\', '/');
+        final Path relative = Path.of(relativePath);
         for (String pattern : patterns) {
             final String normalizedPattern = pattern.replace('\\', '/');
-            if (Path.of(relativePath).getFileSystem().getPathMatcher("glob:" + normalizedPattern).matches(Path.of(relativePath))) {
+            if (relative.getFileSystem().getPathMatcher("glob:" + normalizedPattern).matches(relative)) {
+                return true;
+            }
+            if (normalizedPattern.startsWith("**/")
+                && relative.getFileSystem().getPathMatcher("glob:" + normalizedPattern.substring(3)).matches(relative)) {
                 return true;
             }
         }

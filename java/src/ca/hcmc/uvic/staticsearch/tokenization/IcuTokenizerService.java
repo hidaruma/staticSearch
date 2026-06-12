@@ -6,14 +6,19 @@ import com.ibm.icu.util.ULocale;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * ICU-backed tokenizer service that can also be exposed through Saxon.
  */
 public final class IcuTokenizerService {
+    private static final Pattern HIRAGANA_ONLY = Pattern.compile("^[\\p{IsHiragana}ー]+$");
+    private static final Pattern POLITE_JAPANESE_WORD = Pattern.compile("^.+(?:ます|ました|ません|ましょう|ませんでした)$");
+
     public List<TokenSegment> segment(String input, String localeTag) {
-        final String normalized = Normalizer.normalize(input == null ? "" : input, Normalizer.Form.NFC);
-        final BreakIterator iterator = BreakIterator.getWordInstance(resolveLocale(localeTag));
+        final String normalized = normalizeText(input);
+        final ULocale locale = resolveLocale(localeTag);
+        final BreakIterator iterator = BreakIterator.getWordInstance(locale);
         iterator.setText(normalized);
 
         final List<TokenSegment> segments = new ArrayList<>();
@@ -22,7 +27,7 @@ public final class IcuTokenizerService {
             final String text = normalized.substring(start, end);
             segments.add(new TokenSegment(text, start, end, isWordLike(text)));
         }
-        return segments;
+        return mergeJapanesePoliteForms(segments, locale);
     }
 
     public String segmentAsJson(String input, String localeTag) {
@@ -52,6 +57,77 @@ public final class IcuTokenizerService {
             return ULocale.ROOT;
         }
         return ULocale.forLanguageTag(localeTag);
+    }
+
+    private String normalizeText(String input) {
+        return Normalizer.normalize(input == null ? "" : input, Normalizer.Form.NFKC);
+    }
+
+    private List<TokenSegment> mergeJapanesePoliteForms(List<TokenSegment> segments, ULocale locale) {
+        if (!isJapaneseLocale(locale) || segments.isEmpty()) {
+            return segments;
+        }
+
+        final List<TokenSegment> merged = new ArrayList<>();
+        int i = 0;
+        while (i < segments.size()) {
+            final TokenSegment current = segments.get(i);
+            final int mergeEnd = findJapanesePoliteMergeEnd(segments, i);
+            if (mergeEnd > i) {
+                merged.add(new TokenSegment(
+                    joinSegmentText(segments, i, mergeEnd),
+                    current.startOffset(),
+                    segments.get(mergeEnd).endOffset(),
+                    true
+                ));
+                i = mergeEnd + 1;
+            } else {
+                merged.add(current);
+                i++;
+            }
+        }
+        return merged;
+    }
+
+    private int findJapanesePoliteMergeEnd(List<TokenSegment> segments, int startIndex) {
+        final TokenSegment start = segments.get(startIndex);
+        if (!start.wordLike()) {
+            return -1;
+        }
+
+        final StringBuilder candidate = new StringBuilder(start.text());
+        int mergeEnd = -1;
+        TokenSegment previous = start;
+        for (int i = startIndex + 1; i < segments.size(); i++) {
+            final TokenSegment next = segments.get(i);
+            if (!canExtendJapanesePoliteCandidate(previous, next)) {
+                break;
+            }
+            candidate.append(next.text());
+            if (POLITE_JAPANESE_WORD.matcher(candidate).matches()) {
+                mergeEnd = i;
+            }
+            previous = next;
+        }
+        return mergeEnd;
+    }
+
+    private boolean canExtendJapanesePoliteCandidate(TokenSegment previous, TokenSegment next) {
+        return next.wordLike()
+            && previous.endOffset() == next.startOffset()
+            && HIRAGANA_ONLY.matcher(next.text()).matches();
+    }
+
+    private boolean isJapaneseLocale(ULocale locale) {
+        return locale != null && "ja".equalsIgnoreCase(locale.getLanguage());
+    }
+
+    private String joinSegmentText(List<TokenSegment> segments, int startIndex, int endIndex) {
+        final StringBuilder joined = new StringBuilder();
+        for (int i = startIndex; i <= endIndex; i++) {
+            joined.append(segments.get(i).text());
+        }
+        return joined.toString();
     }
 
     private boolean isWordLike(String text) {

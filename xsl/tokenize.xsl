@@ -241,7 +241,7 @@
         <xd:desc>All html head elements should
         remain a context, since they contain crucial information.</xd:desc>
     </xd:doc>
-    <xsl:template match="html/head"        
+    <xsl:template match="*:html/*:head"        
         _priority="{$PRIORITY_SECOND}"
         mode="decorate">
         <xsl:call-template name="hcmc:updateData">
@@ -256,7 +256,7 @@
         Note that this template is overriden by templates in the configuration file if they have been specified
         as important for weighting or contextualizing.</xd:desc>
     </xd:doc>
-    <xsl:template match="span | em | b | i | a"     
+    <xsl:template match="*:span | *:em | *:b | *:i | *:a"     
         _priority="{$PRIORITY_SECOND}" mode="decorate">
         <xsl:call-template name="hcmc:updateData">
             <xsl:with-param name="caller" select="'tokenize#decorate'"/>
@@ -270,7 +270,7 @@
         <xd:desc>Template to match all block-like elements that we assume are contexts by default.</xd:desc>
     </xd:doc>
     <xsl:template 
-        match="body | div | blockquote | p | li | section | article | nav | h1 | h2 | h3 | h4 | h5 | h6 | td | details | summary | table/caption"
+        match="*:body | *:div | *:blockquote | *:p | *:li | *:section | *:article | *:nav | *:h1 | *:h2 | *:h3 | *:h4 | *:h5 | *:h6 | *:td | *:details | *:summary | *:table/*:caption"
         _priority="{$PRIORITY_SECOND}"
         mode="decorate">
         <xsl:call-template name="hcmc:updateData">
@@ -301,7 +301,7 @@
             since it is specifically not word breaking.</xd:desc>
     </xd:doc>
     <xsl:template 
-        match="wbr"   
+        match="*:wbr"   
         _priority="{$PRIORITY_SECOND}"
         mode="decorate">
         <xsl:call-template name="hcmc:updateData">
@@ -316,7 +316,7 @@
         <xd:desc>Template to retain all important meta information.</xd:desc>
     </xd:doc>
     <xsl:template 
-        match="head/title | head/meta[matches(@class,'staticSearch')] | head/meta[matches(@content,'charset')] | head/meta[@charset]"
+        match="*:head/*:title | *:head/*:meta[matches(@class,'staticSearch')] | *:head/*:meta[matches(@content,'charset')] | *:head/*:meta[@charset]"
         _priority="{$PRIORITY_SECOND}"
         mode="decorate">
         <xsl:call-template name="hcmc:copy"/>
@@ -327,7 +327,7 @@
             will never contain information that should be indexed.</xd:desc>
     </xd:doc>
     <xsl:template 
-        match="script | link"
+        match="*:script | *:link"
         _priority="{$PRIORITY_SECOND}"
         mode="decorate">
         <xsl:call-template name="hcmc:updateData">
@@ -366,7 +366,7 @@
         necessary for evaluating whether this element can safely be converted into a space.</xd:param>
     </xd:doc>
     <xsl:template 
-        match="br | hr | area | base | col | embed | hr | img | input | link[ancestor::body] | meta[ancestor::body] | param | source | track"
+        match="*:br | *:hr | *:area | *:base | *:col | *:embed | *:hr | *:img | *:input | *:link[ancestor::*:body] | *:meta[ancestor::*:body] | *:param | *:source | *:track"
         _priority="{$PRIORITY_FOURTH}"
         mode="decorate">
         <xsl:param name="data" tunnel="yes" as="map(*)"/>
@@ -396,7 +396,7 @@
     <xd:doc>
         <xd:desc>Matches the staticSearch_docImage URL so that the URL is relative to the search file, not the containing document.</xd:desc>
     </xd:doc>
-    <xsl:template match="meta[contains-token(@class,'staticSearch_docImage')]/@content[not(matches(.,'^https?'))]" mode="tokenize">
+    <xsl:template match="*:meta[contains-token(@class,'staticSearch_docImage')]/@content[not(matches(.,'^https?'))]" mode="tokenize">
         <xsl:variable name="absPath" as="xs:string" select="resolve-uri(., $uri)"/>
         <xsl:variable name="newRelPath" as="xs:string" select="hcmc:makeRelativeUri($searchDocUri, $absPath)"/>
         <xsl:attribute name="content" select="$newRelPath"/>
@@ -405,7 +405,7 @@
     <xd:doc>
         <xd:desc>Checks docImage, docTitle, and docSortKey metas to make sure that they have matching values. </xd:desc>
     </xd:doc>
-    <xsl:template match="meta[@name or @class][not(@ss-excld)]" mode="tokenize">
+    <xsl:template match="*:meta[@name or @class][not(@ss-excld)]" mode="tokenize">
         <xsl:variable name="currMeta" select="."/>
         <!--Process the meta no matter what-->
         <xsl:copy>
@@ -434,7 +434,7 @@
           * Are not descendant of an excluded element.
          </xd:desc>
      </xd:doc>
-    <xsl:template match="text()[ancestor::body][matches(.,'\S')][not(ancestor::*[@ss-excld])]" mode="tokenize">
+    <xsl:template match="text()[ancestor::*:body][matches(.,'\S')][not(ancestor::*[@ss-excld])]" mode="tokenize">
         <xsl:choose>
             <xsl:when test="$tokenizer.method = 'icu'">
                 <xsl:for-each select="parse-json(sstok:segment-text-json(., $tokenizer.locale))?*">
@@ -621,7 +621,7 @@
         <xd:desc>Template to match all elements with ids, which then pass its id value to
             its descendants.</xd:desc>
     </xd:doc>
-    <xsl:template match="*[@id][ancestor::body]" mode="enumerate">
+    <xsl:template match="*[@id][ancestor::*:body]" mode="enumerate">
         <xsl:copy>
             <xsl:apply-templates select="@*|node()" mode="#current">
                 <xsl:with-param name="id" select="string(@id)" tunnel="yes"/>

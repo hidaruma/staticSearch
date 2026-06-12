@@ -216,6 +216,9 @@
     <delete dir="${staticSearchDir}"/>
     <echo message="Creating new static search directory: ${staticSearchDir}"/>
     <mkdir dir="${staticSearchDir}"/>
+    <mkdir dir="${staticSearchDir}/stems"/>
+    <mkdir dir="${staticSearchDir}/filters"/>
+    <mkdir dir="${staticSearchDir}/dicts"/>
 
     <echo>Running staticSearch build based on config file: 
     ${ssConfigFile}</echo>

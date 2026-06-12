@@ -198,9 +198,21 @@
       special case of the test, this target also generates the VERSION file. </description>
     <echo message="Initializing staticSearch build using codebase in ${ssBaseDir.converted}..."/>
     <echo message="Deleting old products..."/>
+    <propertyregex property="ssDebugSearchPage" 
+                   input="${ssSearchFilePath}"
+                   regexp="(\.[a-zA-Z]+)$"
+                   replace="-debug\1"
+                   global="false"/>
+    <propertyregex property="ssManualDebugSearchPage" 
+                   input="${ssSearchFilePath}"
+                   regexp="(\.[a-zA-Z]+)$"
+                   replace="-manual-debug\1"
+                   global="false"/>
     <delete dir="temp"/>
     <delete file="${ssBaseDir.converted}/xsl/config.xsl"/>
     <delete file="${tempSearchPageOutput}"/>
+    <delete file="${ssDebugSearchPage}"/>
+    <delete file="${ssManualDebugSearchPage}"/>
     <delete dir="${staticSearchDir}"/>
     <echo message="Creating new static search directory: ${staticSearchDir}"/>
     <mkdir dir="${staticSearchDir}"/>
@@ -345,6 +357,8 @@ create a new file? (o=overwrite, n=new)"
         <!--Don't validate items that may be in a different staticSearch output-->
         <exclude name="**/${staticSearchTempFolder}/**"/>
         <exclude name="**/staticSearch_report.html"/>
+        <exclude name="**/*-debug.html"/>
+        <exclude name="**/*-manual-debug.html"/>
       </fileset>
     </xmlvalidate>
   </target>
@@ -590,14 +604,24 @@ create a new file? (o=overwrite, n=new)"
       useful. 
     </description>
     <echo message="Cleaning temporary directory..."/>
+    <propertyregex property="ssDebugSearchPage" 
+                   input="${ssSearchFilePath}"
+                   regexp="(\.[a-zA-Z]+)$"
+                   replace="-debug\1"
+                   global="false"/>
+    <propertyregex property="ssManualDebugSearchPage" 
+                   input="${ssSearchFilePath}"
+                   regexp="(\.[a-zA-Z]+)$"
+                   replace="-manual-debug\1"
+                   global="false"/>
     <delete dir="${staticSearchDir}/${staticSearchTempFolder}"/>
     <!--Added 2021-02-19: Remove the dictionary files-->
     <delete dir="${staticSearchDir}/dicts"/>
     <!--Added 2021-03-17: Remove the JS build files. -->
     <delete file="${ssBaseDir.converted}/js/ssSearch.js"/>
     <delete file="${ssBaseDir.converted}/js/ssSearch-debug.js"/>
-    <delete file="${ssBaseDir.converted}/search-debug.html"/>
-    <delete file="${ssBaseDir.converted}/search-manual-debug.html"/>
+    <delete file="${ssDebugSearchPage}"/>
+    <delete file="${ssManualDebugSearchPage}"/>
   </target>
 
   <target name="buildJS">

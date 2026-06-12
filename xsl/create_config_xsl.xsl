@@ -33,6 +33,7 @@
     </xd:doc>
     
     <xsl:include href="constants.xsl"/>
+    <xsl:include href="functions.xsl"/>
     <xsl:include href="process_schema_for_config.xsl"/>
     
     <!--**************************************************************
@@ -117,14 +118,14 @@
         of the configuration file; this works as the base directory against which we can resolve
         any of the described URIs in the configuration file.</xd:desc>
     </xd:doc>
-    <xsl:variable name="configUri" select="resolve-uri($configFile)" as="xs:anyURI"/>
+    <xsl:variable name="configUri" select="resolve-uri($configFile) => hcmc:normalizeUri()" as="xs:anyURI"/>
     
     <xd:doc>
         <xd:desc><xd:ref name="searchDocUri" type="variable">$searchDocUri</xd:ref> is the absolute URI
             of the search document that will be transformed (in <xd:a href="makeSearchPage.xsl">makeSearchPage.xsl</xd:a>)
             and from which we can derive the project directory.</xd:desc>
     </xd:doc>
-    <xsl:variable name="searchDocUri" select="resolve-uri($mergedParams?searchPage.file, $configUri)" as="xs:anyURI"/>
+    <xsl:variable name="searchDocUri" select="hcmc:normalizeUri(resolve-uri($mergedParams?searchPage.file, $configUri))" as="xs:anyURI"/>
     
     <xd:doc>
         <xd:desc><xd:ref name="versionString" type="variable">$versionString</xd:ref> is the version information read from the
@@ -135,7 +136,7 @@
             <xsl:when test="$mergedParams?version.file ne ''">
                 <xsl:try>
                     <xsl:variable name="v" 
-                        select="unparsed-text(resolve-uri($mergedParams?version.file, $configUri)) =>
+                        select="unparsed-text(hcmc:normalizeUri(resolve-uri($mergedParams?version.file, $configUri))) =>
                         normalize-space() =>
                         replace('\s+','_')"/>
                     <xsl:sequence select="if (starts-with($v,'_')) then $v else ('_' || $v)"/>
@@ -341,6 +342,9 @@
                         <xsl:when test="$value = ''">
                             <xsl:sequence select="hcmc:quoteString('')"/>
                         </xsl:when>
+                        <xsl:when test="$paramTypes($key) = 'anyURI'">
+                            <xsl:sequence select="hcmc:quoteString(hcmc:normalizeUri($value))"/>
+                        </xsl:when>
                         <xsl:otherwise>
                             <xsl:sequence select="hcmc:quoteString($value)"/>
                         </xsl:otherwise>
@@ -418,7 +422,7 @@
         and an associated key</xd:desc>
     </xd:doc>
     <xsl:template name="createStopwordsXML">
-        <xsl:variable name="path" select="resolve-uri($mergedParams?stopwords.file,$configUri)"/>
+        <xsl:variable name="path" select="hcmc:normalizeUri(resolve-uri($mergedParams?stopwords.file,$configUri))"/>
         <xsl:variable name="uri" select="concat($outDir,'/dicts/',substring-before(tokenize($path,'/')[last()],'.txt'),'.xml')"/>
         <xsl:result-document href="{$uri}" method="xml">
             <hcmc:words>
@@ -702,10 +706,10 @@
     </xsl:function>
     
     <xsl:function name="hcmc:getGitHash" as="xs:string">
-        <xsl:variable name="dotGitDir" select="resolve-uri('.git', $configFile)"/>
+        <xsl:variable name="dotGitDir" select="hcmc:normalizeUri(resolve-uri('.git', $configFile))"/>
         <xsl:variable name="gitHEAD" select="normalize-space(unparsed-text($dotGitDir || '/HEAD'))" as="xs:string"/>
         <xsl:variable name="refDir" select="normalize-space(substring-after($gitHEAD,'ref: '))" as="xs:string"/>
-        <xsl:variable name="commitHash" select="unparsed-text(resolve-uri($refDir,$dotGitDir))"/>
+        <xsl:variable name="commitHash" select="unparsed-text(hcmc:normalizeUri(resolve-uri($refDir,$dotGitDir)))"/>
         <xsl:sequence select="substring($commitHash,1, 6)"/>
     </xsl:function>
     

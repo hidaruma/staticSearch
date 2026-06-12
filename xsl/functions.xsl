@@ -186,9 +186,41 @@
     <xsl:sequence select="serialize($data, map{'method':'adaptive'})"/>
   </xsl:function>
   
+  <xd:doc>
+    <xd:desc><xd:ref name="hcmc:normalizeUri" type="function">hcmc:normalizeUri</xd:ref>
+      ensures filesystem URIs are expressed in a form Saxon can parse on Windows.</xd:desc>
+    <xd:param name="uri">A relative path, a Windows path, or a URI.</xd:param>
+    <xd:return>A URI/path value with forward slashes and canonical file-URI syntax for Windows drive paths.</xd:return>
+  </xd:doc>
+  <xsl:function name="hcmc:normalizeURI" as="xs:anyURI?">
+    <xsl:param name="uri" as="item()"/>
+    <xsl:variable name="FILE_SCHEME_PREFIX" as="xs:string"
+      select="'file:///'"/>
+    <xsl:variable name="normalizedURIString" as="xs:string">
+    <xsl:choose>
+      <xsl:when test="empty($uri)">
+        <xsl:sequence select="''"/>
+      </xsl:when>
+      <xsl:otherwise>
+        <xsl:variable name="uriStringSlashed" select="string($uri) => replace( '\\', '/')" as="xs:string"/>
+        <xsl:choose>
+          <xsl:when test="matches($uriStringSlashed, '^file:/+[A-Za-z]:/')">
+            <xsl:sequence select="replace($uriStringSlashed, '^file:/+', $FILE_SCHEME_PREFIX)"/>
+          </xsl:when>
+          <xsl:when test="matches($uriStringSlashed, '^[A-Za-z]:/')">
+            <xsl:sequence select="$FILE_SCHEME_PREFIX || $uriStringSlashed"/>
+          </xsl:when>
+          <xsl:otherwise>
+            <xsl:sequence select="$uriStringSlashed"/>
+          </xsl:otherwise>
+        </xsl:choose>
+      </xsl:otherwise>
+    </xsl:choose>
+    </xsl:variable>
+    <xsl:sequence select="$normalizedURIString => xs:anyURI()"/>
+  </xsl:function>
+   
+   
   
-  
-
-  
-
+ 
 </xsl:stylesheet>

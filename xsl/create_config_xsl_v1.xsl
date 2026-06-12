@@ -33,6 +33,7 @@
     </xd:doc>
     
     <xsl:include href="constants.xsl"/>
+    <xsl:include href="functions.xsl"/>
     
     <!--**************************************************************
         *                                                            * 
@@ -153,20 +154,20 @@
         of the configuration file; this works as the base directory against which we can resolve
         any of the described URIs in the configuration file.</xd:desc>
     </xd:doc>
-    <xsl:variable name="configUri" select="resolve-uri($configFile)" as="xs:anyURI"/>
+    <xsl:variable name="configUri" select="hcmc:normalizeUri(resolve-uri($configFile))" as="xs:anyURI"/>
     
     <xd:doc>
         <xd:desc><xd:ref name="searchDocUri" type="variable">$searchDocUri</xd:ref> is the absolute URI
             of the search document that will be transformed (in <xd:a href="makeSearchPage.xsl">makeSearchPage.xsl</xd:a>)
             and from which we can derive the project directory.</xd:desc>
     </xd:doc>
-    <xsl:variable name="searchDocUri" select="resolve-uri($configDoc//searchFile/text(),$configUri)" as="xs:anyURI"/>
+    <xsl:variable name="searchDocUri" select="hcmc:normalizeUri(resolve-uri($configDoc//searchFile/text(),$configUri))" as="xs:anyURI"/>
     
     <xd:doc>
         <xd:desc><xd:ref name="versionDocUri" type="variable">$versionDocUri</xd:ref> is the absolute URI
             of an optional document that contains a version string for the build to use in creating filenames.</xd:desc>
     </xd:doc>
-    <xsl:variable name="versionDocUri" select="if ($configDoc//versionFile) then resolve-uri($configDoc//versionFile/text(),$configUri) else ''" as="xs:string"/>
+    <xsl:variable name="versionDocUri" select="if ($configDoc//versionFile) then hcmc:normalizeUri(resolve-uri($configDoc//versionFile/text(),$configUri)) else ()" as="xs:anyURI?"/>
     
     <xd:doc>
         <xd:desc><xd:ref name="versionString" type="variable">$versionString</xd:ref> is the version information read from the
@@ -582,7 +583,7 @@
                             <xsl:attribute name="select" select="concat(hcmc:stringToBoolean(xs:string(.)),'()')"/>
                         </xsl:when>
                         <xsl:when test="$thisElementSpec and $thisElementSpec[descendant::tei:dataRef[@name='anyURI']]">
-                            <xsl:value-of select="resolve-uri(.,$configUri)"/>
+                            <xsl:value-of select="hcmc:normalizeUri(resolve-uri(.,$configUri))"/>
                         </xsl:when>
                         <xsl:otherwise>
                             <xsl:value-of select="."/>
@@ -697,7 +698,7 @@
     </xd:doc>
     <xsl:template name="createStopwordsXML">
         <xsl:for-each select="($configDoc//stopwordsFile)">
-            <xsl:variable name="path" select="resolve-uri(text(),$configUri)"/>
+            <xsl:variable name="path" select="hcmc:normalizeUri(resolve-uri(text(),$configUri))"/>
             <xsl:variable name="uri" select="concat($outDir,'/dicts/',substring-before(tokenize($path,'/')[last()],'.txt'),'.xml')"/>
             <xsl:result-document href="{$uri}" method="xml">
                 <hcmc:words>
@@ -718,7 +719,7 @@
     </xd:doc>
     <xsl:template name="createDictionaryXML" exclude-result-prefixes="xs xd tei">
         <xsl:for-each select="($configDoc//stopwordsFile, $configDoc//dictionaryFile)">
-            <xsl:variable name="path" select="resolve-uri(text(),$configUri)"/>
+            <xsl:variable name="path" select="hcmc:normalizeUri(resolve-uri(text(),$configUri))"/>
             <xsl:variable name="uri" select="concat($outDir,'/dicts/',substring-before(tokenize($path,'/')[last()],'.txt'),'.xml')"/>
             <xsl:result-document href="{$uri}" method="xml">
                 <hcmc:words>

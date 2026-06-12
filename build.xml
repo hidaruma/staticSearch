@@ -243,16 +243,11 @@
             </exec>
           </then>
           <else>
-            <!-- Generate a random version string. -->
-            <math result="rand" datatype="int">
-              <op op="rint">
-                <op op="*">
-                  <num value="1000"/>
-                  <op op="random"/>
-                </op>
-              </op>
-            </math>
-            <echo file="${ssBaseDir.converted}/test/VERSION" message="vrand${rand}"/>
+            <!-- Generate a fallback version string without depending on ant-contrib math behavior. -->
+            <tstamp>
+              <format property="fallbackVersion" pattern="'vrand'yyyyMMddHHmmss"/>
+            </tstamp>
+            <echo file="${ssBaseDir.converted}/test/VERSION" message="${fallbackVersion}"/>
           </else>
         </if>
       </then>

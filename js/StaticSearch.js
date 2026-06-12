@@ -235,6 +235,17 @@ class StaticSearch{
       //Configuration for use of wildcards. Default false.
       this.allowWildcards = this.getConfigBool('allowwildcards', false);
 
+      //Tokenizer configuration mirrored from the generated search page.
+      this.tokenizerMethod = this.getConfigStr('tokenizermethod', 'regex');
+      this.tokenizerLocale = this.getConfigStr('tokenizerlocale', this.captionLang || 'en');
+      this.segmenter = null;
+      if (this.tokenizerMethod === 'icu'){
+        if (!(globalThis.Intl && Intl.Segmenter)){
+          throw new Error('Intl.Segmenter is required when tokenizer method is set to ICU.');
+        }
+        this.segmenter = new Intl.Segmenter(this.tokenizerLocale || undefined, {granularity: 'word'});
+      }
+
       //String for leading and trailing truncations of KWICs.
       this.kwicTruncateString = this.getConfigStr('kwictruncatestring', '...');
 
@@ -874,23 +885,33 @@ class StaticSearch{
       for (let i=0; i<strSearch.length; i++){
         let c = strSearch.charAt(i);
         if (c === '"'){
-          this.addSearchItem(strSoFar, inPhrase);
+          if (inPhrase){
+            this.addSearchItem(strSoFar, true);
+          }
+          else{
+            this.addSearchItems(strSoFar, false);
+          }
           inPhrase = !inPhrase;
           strSoFar = '';
         }
         else{
           // If we're not in a phrase, and encounter some sort of punctuation, then skip it
-          if (this.charsToDiscardPattern.test(c) && (!inPhrase)) {
+          if ((!this.segmenter) && this.charsToDiscardPattern.test(c) && (!inPhrase)) {
             // Just skip the bit of punctuation
           } else if ((c === ' ') && (!inPhrase)){
-            this.addSearchItem(strSoFar, false);
+            this.addSearchItems(strSoFar, false);
             strSoFar = '';
           } else{
             strSoFar += c;
           }
         }
       }
-      this.addSearchItem(strSoFar, inPhrase);
+      if (inPhrase){
+        this.addSearchItem(strSoFar, true);
+      }
+      else{
+        this.addSearchItems(strSoFar, false);
+      }
      
       // Now clear the queryBox and replace its contents
       // by joining the normalized query, and putting 
@@ -913,7 +934,35 @@ class StaticSearch{
       console.log('ERROR: ' + e.message);
       return false;
     }
+ 
+  }
 
+  addSearchItems(strInput, isPhrasal){
+    if (isPhrasal || !this.segmenter){
+      return this.addSearchItem(strInput, isPhrasal, false);
+    }
+
+    if (strInput.length < 1){
+      return false;
+    }
+
+    let operator = '';
+    let bareInput = strInput;
+    if (/^[\+\-]/.test(strInput)){
+      operator = strInput.charAt(0);
+      bareInput = strInput.substring(1);
+    }
+
+    if (/[\[\]?*]/.test(bareInput)){
+      return this.addSearchItem(operator + bareInput, false, false);
+    }
+
+    let found = false;
+    let segments = this.getWordLikeSegments(bareInput);
+    for (let segment of segments){
+      found = this.addSearchItem(operator + segment, false, true) || found;
+    }
+    return found;
   }
 
 /** @function StaticSearch~addSearchItem
@@ -927,7 +976,7 @@ class StaticSearch{
   *                             unstemmed.
   * @return {boolean} true if terms found, otherwise false.
   */
-  addSearchItem(strInput, isPhrasal){
+  addSearchItem(strInput, isPhrasal, preSegmented = false){
 
 
     //Sanity check
@@ -936,7 +985,12 @@ class StaticSearch{
     }
 
     //Broadness check
-    if (!isPhrasal && !this.termPattern.test(strInput)){
+    if (!isPhrasal && !preSegmented && !this.termPattern.test(strInput)){
+      this.normalizedQuery.push(strInput);
+      this.discardedTerms.push(strInput);
+      return false;
+    }
+    if (!isPhrasal && preSegmented && strInput.replace(/^[\+\-]/, '').length < this.minWordLength){
       this.normalizedQuery.push(strInput);
       this.discardedTerms.push(strInput);
       return false;
@@ -958,7 +1012,9 @@ class StaticSearch{
 
     //We need to find the first component which is not a stopword.
     /** @suppress {missingProperties} Compiler doesn't know about String.prototype.replaceAll(). */
-      let subterms = strInput.trim().toLowerCase().split(/\s+/).map(term => term.replaceAll(this.charsToDiscardPattern,''));
+      let subterms = this.segmenter
+        ? this.getWordLikeSegments(strInput.trim()).map(term => term.toLowerCase())
+        : strInput.trim().toLowerCase().split(/\s+/).map(term => term.replaceAll(this.charsToDiscardPattern,''));
       let i;
       for (i = 0; i <= subterms.length; i++){
         if (this.stopwords.indexOf(subterms[i]) < 0){
@@ -1013,6 +1069,20 @@ class StaticSearch{
       }
     }
     return (this.terms.length > 0);
+  }
+
+  getWordLikeSegments(strInput){
+    if (!this.segmenter){
+      return [strInput];
+    }
+
+    let segments = [];
+    for (let segment of this.segmenter.segment(strInput)){
+      if (segment.isWordLike){
+        segments.push(segment.segment);
+      }
+    }
+    return segments;
   }
 
 /** @function StaticSearch~clearSearchForm
@@ -2105,4 +2175,3 @@ if (this.discardedTerms.length > 0){
     }
   }
 }
-

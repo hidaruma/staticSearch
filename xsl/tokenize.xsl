@@ -5,6 +5,7 @@
     xmlns:hcmc="http://hcmc.uvic.ca/ns/staticSearch"
     xmlns:xd="http://www.oxygenxml.com/ns/doc/xsl"
     xmlns="http://www.w3.org/1999/xhtml"
+    xmlns:sstok="http://hcmc.uvic.ca/ns/staticSearch/tokenizer"
     exclude-result-prefixes="#all"
     xpath-default-namespace="http://www.w3.org/1999/xhtml"
     xmlns:map="http://www.w3.org/2005/xpath-functions/map"
@@ -434,21 +435,33 @@
          </xd:desc>
      </xd:doc>
     <xsl:template match="text()[ancestor::body][matches(.,'\S')][not(ancestor::*[@ss-excld])]" mode="tokenize">
-        
-        <!--Stash the current node so that we can retain its context in later steps-->
-        <xsl:variable name="currNode" select="."/>
-        
-        <!--Analyze the string and find all things we consider tokens-->
-        <xsl:analyze-string select="." regex="{$tokenRegex}">
-            <xsl:matching-substring>
-                <!--If we've found a token, start the stemming process!-->
-                <xsl:copy-of select="hcmc:startStemmingProcess(.)"/>
-            </xsl:matching-substring>
-            <xsl:non-matching-substring>
-                <!--Otherwise, just return the string-->
-                <xsl:value-of select="."/>
-            </xsl:non-matching-substring>
-        </xsl:analyze-string>
+        <xsl:choose>
+            <xsl:when test="$tokenizer.method = 'icu'">
+                <xsl:for-each select="parse-json(sstok:segment-text-json(., $tokenizer.locale))?*">
+                    <xsl:choose>
+                        <xsl:when test="?wordLike">
+                            <xsl:copy-of select="hcmc:startStemmingProcess(?text)"/>
+                        </xsl:when>
+                        <xsl:otherwise>
+                            <xsl:value-of select="?text"/>
+                        </xsl:otherwise>
+                    </xsl:choose>
+                </xsl:for-each>
+            </xsl:when>
+            <xsl:otherwise>
+                <!--Analyze the string and find all things we consider tokens-->
+                <xsl:analyze-string select="." regex="{$tokenRegex}">
+                    <xsl:matching-substring>
+                        <!--If we've found a token, start the stemming process!-->
+                        <xsl:copy-of select="hcmc:startStemmingProcess(.)"/>
+                    </xsl:matching-substring>
+                    <xsl:non-matching-substring>
+                        <!--Otherwise, just return the string-->
+                        <xsl:value-of select="."/>
+                    </xsl:non-matching-substring>
+                </xsl:analyze-string>
+            </xsl:otherwise>
+        </xsl:choose>
     </xsl:template>
 
 

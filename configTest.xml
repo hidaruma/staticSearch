@@ -8,7 +8,7 @@
         <dictionary file="dicts/words_en.txt"/>
         <scoringAlgorithm name="raw"/>
         <stemmer dir="stemmers/en/"/>
-        <tokenizer minWordLength="2"/>
+        <tokenizer method="icu" locale="ja" minWordLength="1"/>
         <createContexts create="true"
             phrasalSearch="true"
             wildcardSearch="true"

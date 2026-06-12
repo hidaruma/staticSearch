@@ -179,8 +179,31 @@ TEI Edition Location: https://www.tei-c.org/Vault/P5/4.11.0/
          <empty/>
          <optional>
             <attribute xmlns:a="http://relaxng.org/ns/compatibility/annotations/1.0"
-                       name="minWordLength"
-                       a:defaultValue="2">
+                      name="method"
+                      a:defaultValue="regex">
+               <a:documentation>(Specifies the tokenization strategy. Use "regex" for the legacy regex-based tokenizer, or "icu" to delegate word segmentation to ICU.) </a:documentation>
+               <choice>
+                 <value>regex</value>
+                 <a:documentation>(Default: Use the built-in XSLT regex tokenizer.) </a:documentation>
+                 <value>icu</value>
+                 <a:documentation>(Use ICU word segmentation, intended for languages such as Japanese.) </a:documentation>
+               </choice>
+            </attribute>
+         </optional>
+         <empty/>
+         <optional>
+            <attribute xmlns:a="http://relaxng.org/ns/compatibility/annotations/1.0"
+                      name="locale"
+                      a:defaultValue="en">
+               <a:documentation>(The locale tag supplied to the tokenizer implementation, for example "en" or "ja".) </a:documentation>
+               <data type="string"/>
+            </attribute>
+         </optional>
+         <empty/>
+         <optional>
+            <attribute xmlns:a="http://relaxng.org/ns/compatibility/annotations/1.0"
+                      name="minWordLength"
+                      a:defaultValue="2">
                <a:documentation>(Specifies the minimum length in characters of a sequence of text that will be considered to be a word worth indexing.) </a:documentation>
                <data type="nonNegativeInteger"/>
             </attribute>

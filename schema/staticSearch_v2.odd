@@ -116,6 +116,26 @@
             <elementSpec ident="tokenizer" module="ss" mode="add">
                <gloss>Configures options for the tokenizing process</gloss>
                <attList>
+                  <attDef ident="method" usage="rec">
+                     <datatype>
+                        <dataRef name="string"/>
+                     </datatype>
+                     <defaultVal>regex</defaultVal>
+                     <valList type="closed">
+                        <valItem ident="regex">
+                           <desc>Use the built-in regex tokenizer</desc>
+                        </valItem>
+                        <valItem ident="icu">
+                           <desc>Use ICU word segmentation</desc>
+                        </valItem>
+                     </valList>
+                  </attDef>
+                  <attDef ident="locale" usage="rec">
+                     <datatype>
+                        <dataRef name="string"/>
+                     </datatype>
+                     <defaultVal>en</defaultVal>
+                  </attDef>
                   <attDef ident="minWordLength" usage="rec">
                      <datatype>
                         <dataRef name="nonNegativeInteger"/>

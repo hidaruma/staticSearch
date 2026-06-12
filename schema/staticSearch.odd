@@ -1839,6 +1839,28 @@
               <memberOf key="ss.model.param"/>
             </classes>
             <attList>
+              <attDef ident="method" usage="rec">
+                <gloss>Specifies the tokenization strategy.</gloss>
+                <datatype>
+                  <dataRef name="string"/>
+                </datatype>
+                <defaultVal>regex</defaultVal>
+                <valList type="closed">
+                  <valItem ident="regex">
+                    <desc>Use the built-in regex tokenizer.</desc>
+                  </valItem>
+                  <valItem ident="icu">
+                    <desc>Use ICU word segmentation.</desc>
+                  </valItem>
+                </valList>
+              </attDef>
+              <attDef ident="locale" usage="rec">
+                <gloss>The locale tag supplied to the tokenizer implementation.</gloss>
+                <datatype>
+                  <dataRef name="string"/>
+                </datatype>
+                <defaultVal>en</defaultVal>
+              </attDef>
               <attDef ident="minWordLength" usage="rec">
                 <gloss>Specifies the minimum length in 
                   characters of a sequence of text that will be considered to

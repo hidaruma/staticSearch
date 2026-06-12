@@ -238,6 +238,8 @@
             <form accept-charset="UTF-8" id="ssForm"
                 data-allowphrasal="{if ($createContexts.phrasalSearch) then 'yes' else 'no'}"
                 data-allowwildcards="{if ($createContexts.wildcardSearch) then 'yes' else 'no'}"
+                data-tokenizermethod="{$tokenizer.method}"
+                data-tokenizerlocale="{$tokenizer.locale}"
                 data-minwordlength="{$tokenizer.minWordLength}"
                 data-maxkwicstoshow="{$results.maxKwicsToShow}"
                 data-scoringalgorithm="{$scoringAlgorithm.name}"

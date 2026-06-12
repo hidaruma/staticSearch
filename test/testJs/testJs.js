@@ -233,6 +233,22 @@ tests.push({
   }
 });
 
+// Japanese phrase search with ICU segmentation.
+tests.push({
+  setup: function () {
+    Sch.queryBox.value = '"蝉の声"';
+  },
+  check: function (num) {
+    console.log('Search hook ' + num);
+    console.log('Testing Japanese phrase search "蝉の声".');
+    checkResults({
+      docsFound: 1,
+      contextsFound: 1,
+      scoreTotal: 1
+    });
+  }
+});
+
 //Phrasal search with boundary contexts and date filter.
 tests.push({
   setup: function () {

@@ -58,6 +58,18 @@
 
   <!-- Use the saxon in our lib folder. -->
   <property name="ssSaxon" value="${ssBaseDir.converted}/lib/saxon-he-11.7.jar"/>
+  <property name="ssIcu4j" value="${ssBaseDir.converted}/lib/icu4j-76.1.jar"/>
+  <property name="ssJavaSrcDir" value="${ssBaseDir.converted}/java/src"/>
+  <property name="ssJavaBuildDir" value="${ssBaseDir.converted}/temp/java-classes"/>
+  <path id="ssJavaCompileClasspath">
+    <pathelement location="${ssSaxon}"/>
+    <pathelement location="${ssIcu4j}"/>
+  </path>
+  <path id="ssRuntimeClasspath">
+    <pathelement location="${ssJavaBuildDir}"/>
+    <pathelement location="${ssSaxon}"/>
+    <pathelement location="${ssIcu4j}"/>
+  </path>
   
   <!-- Use the closure compiler in our lib folder. -->
   <property name="ssClosure" value="${ssBaseDir.converted}/lib/closure-compiler.jar"/>
@@ -143,9 +155,11 @@
 
   <!--Stemmer folder, which is forked, depending on whether or not a stemmer folder
         is specified in the configuration file-->
-  <property name="ssStemmerFolder" if:set="config.params.stemmerFolder"
-    value="${config.params.stemmerFolder}"/>
-  <property name="ssStemmerFolder" unless:set="config.params.stemmerFolder" value="en"/>
+  <property name="ssStemmerDir" if:set="config.params.stemmer.dir"
+    value="${config.params.stemmer.dir}"/>
+  <property name="ssStemmerDir" if:set="config.params.stemmerFolder"
+    value="stemmers/${config.params.stemmerFolder}"/>
+  <property name="ssStemmerDir" unless:set="ssStemmerDir" value="stemmers/en"/>
 
   <!--The directory for all of the static search assets (JSON files, Javascripts, et cetera).
         Note that the static search directory is placed directly within the collection directory-->
@@ -242,6 +256,20 @@
         <copy file="${ssBaseDir.converted}/test/search.htm_" tofile="${ssBaseDir.converted}/test/search.html"/>
       </then>
     </if>
+  </target>
+
+  <target name="compileJavaSupport" depends="init">
+    <description>
+      TARGET: compileJavaSupport
+      Compile the Java helper classes used by staticSearch for tokenizer integrations.
+    </description>
+    <mkdir dir="${ssJavaBuildDir}"/>
+    <javac srcdir="${ssJavaSrcDir}"
+      destdir="${ssJavaBuildDir}"
+      includeantruntime="false"
+      encoding="UTF-8"
+      debug="false"
+      classpathref="ssJavaCompileClasspath"/>
   </target>
   
   <target name="checkConfigVersion">
@@ -359,7 +387,7 @@ create a new file? (o=overwrite, n=new)"
     </java>
   </target>
   
-  <target name="tokenize">
+  <target name="tokenize" depends="compileJavaSupport">
     <description>
       TARGET: tokenize
       This target runs the multi-stage tokenization process on the
@@ -369,20 +397,16 @@ create a new file? (o=overwrite, n=new)"
     <echo message="Creating tokenized XHTML files..."/>
     <loadfile srcFile="${ssPatternsetFile}" property="ptn" failonerror="true"/>
 
-    <xslt
-      style="${ssBaseDir.converted}/xsl/tokenize.xsl" classpath="${ssSaxon}" destdir="${staticSearchTempDir}"
-       reloadstylesheet="true" 
-       force="true"
-      useimplicitfileset="false">
-      <factory name="net.sf.saxon.TransformerFactoryImpl"/>
-      <fileset id="siteFiles" dir="${ssCollectionDirName.converted}" casesensitive="no">
-        <includesfile name="${ssPatternsetFile}"/>
-        <!--Exclude the temporary directory's basename-->
-        <exclude name="**/${staticSearchTempFolder}/**"/>
-      </fileset>
-
-       <regexpmapper from="^(.*)\.([^\.]+$)" to="\1_tokenized.html"/>
-    </xslt>
+    <java classpathref="ssRuntimeClasspath"
+      classname="ca.hcmc.uvic.staticsearch.cli.TokenizeCommand"
+      failonerror="true"
+      fork="true">
+      <arg value="stylesheet=${ssBaseDir.converted}/xsl/tokenize.xsl"/>
+      <arg value="inputDir=${ssCollectionDirName.converted}"/>
+      <arg value="outputDir=${staticSearchTempDir}"/>
+      <arg value="patternsetFile=${ssPatternsetFile}"/>
+      <arg value="tempFolderName=${staticSearchTempFolder}"/>
+    </java>
     <!--Necessary to delete any empty files (i.e. files excluded by 
         the configuration) -->
     <delete verbose="${ssVerbose}">
@@ -594,7 +618,7 @@ create a new file? (o=overwrite, n=new)"
         <file name="XSet.js"/>
         <file name="SSTypeAhead.js"/>
       </filelist>
-      <fileset dir="${ssBaseDir.converted}/stemmers/${ssStemmerFolder}">
+      <fileset dir="${ssBaseDir.converted}/${ssStemmerDir}">
         <include name="ssStemmer.js"/>
       </fileset>
     </concat>

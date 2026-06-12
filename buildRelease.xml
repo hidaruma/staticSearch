@@ -55,6 +55,7 @@
     <include name="docs/staticSearch.html"/>
     <include name="docs/documentation.css"/>
     <include name="images/**/*"/>
+    <include name="java/**/*"/>
     <include name="js/**/*"/>
     <include name="lib/**/*"/>
     <exclude name="lib/ant-contrib_docs/**"/>
